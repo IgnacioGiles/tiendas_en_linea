@@ -1,0 +1,176 @@
+-- =====================================
+-- LIMPIAR 
+--mi base se llama tiendas_en_linea_db
+-- =====================================
+DROP SCHEMA public CASCADE;
+CREATE SCHEMA public;
+
+-- =====================================
+-- USUARIOS (LOGIN)
+-- =====================================
+CREATE TABLE usuarios (
+    id SERIAL PRIMARY KEY,
+    email VARCHAR(150) UNIQUE NOT NULL,
+    password VARCHAR(255) NOT NULL,
+    rol VARCHAR(20) DEFAULT 'cliente',
+    estado BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- =====================================
+-- CLIENTE (TU TABLA + RELACIÓN)
+-- =====================================
+CREATE TABLE cliente (
+    ci VARCHAR(20) PRIMARY KEY,
+    usuario_id INT UNIQUE,
+    nombres VARCHAR(100) NOT NULL,
+    apPaterno VARCHAR(100),
+    apMaterno VARCHAR(100),
+    correo VARCHAR(150),
+    nroTelefono VARCHAR(20),
+    nroCelular VARCHAR(20),
+
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+);
+
+-- =====================================
+-- CATEGORIA (TUYA)
+-- =====================================
+CREATE TABLE categoria (
+    codCategoria SERIAL PRIMARY KEY,
+    nombre VARCHAR(100) UNIQUE NOT NULL,
+    descripcion TEXT
+);
+
+-- =====================================
+-- MARCA (TUYA)
+-- =====================================
+CREATE TABLE marca (
+    codMarca SERIAL PRIMARY KEY,
+    nombre VARCHAR(100) UNIQUE NOT NULL
+);
+
+-- =====================================
+-- INDUSTRIA (TUYA)
+-- =====================================
+CREATE TABLE industria (
+    codIndustria SERIAL PRIMARY KEY,
+    nombre VARCHAR(100) UNIQUE NOT NULL
+);
+
+-- =====================================
+-- PRODUCTO (MEJORADO)
+-- =====================================
+CREATE TABLE producto (
+    codProducto SERIAL PRIMARY KEY,
+    nombre VARCHAR(150) NOT NULL,
+    descripcion TEXT,
+    precio DECIMAL(10,2) NOT NULL CHECK (precio >= 0),
+    costo DECIMAL(10,2) DEFAULT 0,
+    codCategoria INT,
+    codMarca INT,
+    codIndustria INT,
+    estado BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (codCategoria) REFERENCES categoria(codCategoria),
+    FOREIGN KEY (codMarca) REFERENCES marca(codMarca),
+    FOREIGN KEY (codIndustria) REFERENCES industria(codIndustria)
+);
+
+-- =====================================
+-- SUCURSAL (TUYA)
+-- =====================================
+CREATE TABLE sucursal (
+    codSucursal SERIAL PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    direccion TEXT NOT NULL
+);
+
+-- =====================================
+-- INVENTARIO POR SUCURSAL (TUYA)
+-- =====================================
+CREATE TABLE detalleSucursal (
+    id SERIAL PRIMARY KEY,
+    codSucursal INT NOT NULL,
+    codProducto INT NOT NULL,
+    stock INT NOT NULL CHECK (stock >= 0),
+
+    FOREIGN KEY (codSucursal) REFERENCES sucursal(codSucursal) ON DELETE CASCADE,
+    FOREIGN KEY (codProducto) REFERENCES producto(codProducto) ON DELETE CASCADE,
+
+    UNIQUE (codSucursal, codProducto)
+);
+
+-- =====================================
+-- CARRITO (NUEVO)
+-- =====================================
+CREATE TABLE carrito (
+    id SERIAL PRIMARY KEY,
+    usuario_id INT,
+    session_id VARCHAR(100),
+    estado VARCHAR(20) DEFAULT 'activo',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+);
+
+-- =====================================
+-- DETALLE CARRITO (NUEVO)
+-- =====================================
+CREATE TABLE carrito_detalle (
+    id SERIAL PRIMARY KEY,
+    carrito_id INT NOT NULL,
+    codProducto INT NOT NULL,
+    cantidad INT NOT NULL CHECK (cantidad > 0),
+    precio DECIMAL(10,2) NOT NULL,
+
+    FOREIGN KEY (carrito_id) REFERENCES carrito(id) ON DELETE CASCADE,
+    FOREIGN KEY (codProducto) REFERENCES producto(codProducto),
+
+    UNIQUE (carrito_id, codProducto)
+);
+
+-- =====================================
+-- VENTA (TUYA + MEJORADA)
+-- =====================================
+CREATE TABLE venta (
+    nroVenta SERIAL PRIMARY KEY,
+    ciCliente VARCHAR(20),
+    usuario_id INT,
+    total DECIMAL(10,2) DEFAULT 0,
+    metodo_pago VARCHAR(50),
+    direccion_envio TEXT,
+    estado VARCHAR(20) DEFAULT 'pendiente',
+    fechaHora TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (ciCliente) REFERENCES cliente(ci),
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+);
+
+-- =====================================
+-- DETALLE VENTA (TUYA)
+-- =====================================
+CREATE TABLE detalleVenta (
+    id SERIAL PRIMARY KEY,
+    nroVenta INT NOT NULL,
+    codProducto INT NOT NULL,
+    cantidad INT NOT NULL,
+    precio DECIMAL(10,2) NOT NULL,
+
+    FOREIGN KEY (nroVenta) REFERENCES venta(nroVenta) ON DELETE CASCADE,
+    FOREIGN KEY (codProducto) REFERENCES producto(codProducto)
+);
+
+-- =====================================
+-- HISTORIAL STOCK (NUEVO)
+-- =====================================
+CREATE TABLE historial_stock (
+    id SERIAL PRIMARY KEY,
+    codProducto INT,
+    cambio INT,
+    motivo VARCHAR(50),
+    fecha TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (codProducto) REFERENCES producto(codProducto)
+);
